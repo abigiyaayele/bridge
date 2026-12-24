@@ -1,12 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowRight, Mail, Users, Heart, MapPin, Globe, Info, MessageSquare } from "lucide-react";
+import { ArrowRight, Mail, Users, Heart, MessageSquare, UserRound } from "lucide-react";
 import MissionPage from "./components/MissionPage";
 import ServicesPage from "./components/ServicesPage";
 import StoriesPage from "./components/StoriesPage";
 import ContactPage from "./components/ContactPage";
 import FindFamilyForm from "./components/FindFamilyForm";
 import ExploreEthiopiaPage from "./components/ExploreEthiopiaPage";
+import AccountPage from "./components/AccountPage";
+import AdminDashboard from "./components/AdminDashboard";
+import { useAuth } from "./lib/auth";
 import { CONTACT_EMAIL } from "./contact";
 
 const carouselImages = [
@@ -59,6 +62,24 @@ export default function App() {
   const [isMenuHovered, setIsMenuHovered] = useState(false);
   const [currentPage, setCurrentPage] = useState<string | null>(null);
   const [leaveTimeout, setLeaveTimeout] = useState<number | null>(null);
+  const { session, recovering } = useAuth();
+
+  // Links in emails open a page directly, e.g. /?page=admin or /?page=account.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const page = params.get("page");
+    if (page && ["account", "admin", "find-family"].includes(page)) {
+      setCurrentPage(page);
+      params.delete("page");
+      const rest = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+    }
+  }, []);
+
+  // Someone opened a "reset password" link: show the form to choose a new one.
+  useEffect(() => {
+    if (recovering) setCurrentPage("account");
+  }, [recovering]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -117,7 +138,11 @@ export default function App() {
       case "contact":
         return <ContactPage onClose={() => setCurrentPage(null)} />;
       case "find-family":
-        return <FindFamilyForm onClose={() => setCurrentPage(null)} />;
+        return <FindFamilyForm onClose={() => setCurrentPage(null)} onNavigate={(page) => setCurrentPage(page)} />;
+      case "account":
+        return <AccountPage onClose={() => setCurrentPage(null)} onNavigate={(page) => setCurrentPage(page)} />;
+      case "admin":
+        return <AdminDashboard onClose={() => setCurrentPage(null)} onNavigate={(page) => setCurrentPage(page)} />;
       case "explore":
         return <ExploreEthiopiaPage onClose={() => setCurrentPage(null)} onNavigate={(page) => setCurrentPage(page)} />;
       default:
@@ -294,11 +319,17 @@ export default function App() {
             </p>
           </div>
 
-          <div className="flex items-center gap-8 md:gap-12">
+          <div className="flex items-center gap-3 sm:gap-8 md:gap-12">
             <div className="hidden sm:block text-right">
               <p className="text-[9px] uppercase tracking-widest text-neutral-500 mb-1">Established</p>
               <p className="text-[11px] font-bold uppercase tracking-wider">2006 • 20 Years</p>
             </div>
+            <button
+              onClick={() => setCurrentPage("account")}
+              className="flex items-center gap-2 border border-white/30 px-5 md:px-6 py-3 md:py-4 rounded-full text-[10px] md:text-xs uppercase tracking-[0.2em] font-bold hover:bg-white/10 transition-colors whitespace-nowrap"
+            >
+              <UserRound className="w-4 h-4" /> {session ? "My Account" : "Sign In"}
+            </button>
             <button 
               onClick={() => setCurrentPage("find-family")}
               className="bg-white text-black px-6 md:px-8 py-3 md:py-4 rounded-full text-[10px] md:text-xs uppercase tracking-[0.2em] font-bold hover:bg-neutral-200 transition-colors shadow-2xl whitespace-nowrap"
